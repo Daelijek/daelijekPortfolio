@@ -9,6 +9,9 @@ const ALIASES: Record<string, string> = {
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   devIndicators: false,
+  experimental: {
+    agentUpgrade: 'security',
+  },
   images: {
     // Served via the Next.js image optimizer: per-device sizes in AVIF/WebP.
     // Never enable `dangerouslyAllowSVG` — SVG optimization is an RCE vector.

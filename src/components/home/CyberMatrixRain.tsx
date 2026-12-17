@@ -52,13 +52,44 @@ export default function CyberMatrixRain() {
 
     window.addEventListener('resize', handleResize);
 
+    // Glyph cache: every token is rasterized once per colour and then blitted with
+    // drawImage + globalAlpha, which is much cheaper than ~180 fillText calls per frame.
+    // (Opaque glyph drawn at globalAlpha a == glyph drawn in a colour with alpha a.)
+    const FONT = '10px "JetBrains Mono", ui-monospace, SFMono-Regular, monospace';
+    const GLYPH_HEIGHT = 16;
+    const GLYPH_BASELINE = 12;
+    const glyphCache = new Map<string, HTMLCanvasElement>();
+    const getGlyph = (text: string, color: string) => {
+      const key = `${color}|${text}`;
+      let glyph = glyphCache.get(key);
+      if (glyph) return glyph;
+      glyph = document.createElement('canvas');
+      const gctx = glyph.getContext('2d');
+      if (gctx) {
+        gctx.font = FONT;
+        glyph.width = Math.max(1, Math.ceil(gctx.measureText(text).width) + 2);
+        glyph.height = GLYPH_HEIGHT;
+        gctx.font = FONT; // resizing a canvas resets its state
+        gctx.fillStyle = color;
+        gctx.fillText(text, 0, GLYPH_BASELINE);
+      }
+      glyphCache.set(key, glyph);
+      return glyph;
+    };
+    // Re-rasterize once web fonts have loaded, so glyphs never stay in a fallback font.
+    let active = true;
+    document.fonts?.ready.then(() => {
+      if (active) glyphCache.clear();
+    });
+
+    const WHITE = '#ffffff';
+    const GREEN = 'rgb(0, 255, 159)';
+
     // dtModifier: elapsed time in 60 fps frames (provided by the shared loop driver)
     const draw = (dtModifier: number) => {
 
       // Clear canvas completely to keep 100% transparency
       ctx.clearRect(0, 0, width, height);
-
-      ctx.font = '10px "JetBrains Mono", ui-monospace, SFMono-Regular, monospace';
 
       for (let i = 0; i < drops.length; i++) {
         const x = i * columnWidth + 6;
@@ -70,19 +101,9 @@ export default function CyberMatrixRain() {
           if (charY > -20 && charY < height + 20) {
             const text = tokens[(Math.floor(drops[i] * 7 + t + i * 13)) % tokens.length];
 
-            if (t === 0) {
-              // Leading character (Clean bright white)
-              ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
-              ctx.fillText(text, x, charY);
-            } else if (t === 1) {
-              ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
-              ctx.fillText(text, x, charY);
-            } else {
-              // Trailing fading green
-              const alpha = Math.max(0.04, 0.28 - t * 0.05);
-              ctx.fillStyle = `rgba(0, 255, 159, ${alpha})`;
-              ctx.fillText(text, x, charY);
-            }
+            // Leading character clean bright white, then white, then trailing fading green
+            ctx.globalAlpha = t === 0 ? 0.7 : t === 1 ? 0.4 : Math.max(0.04, 0.28 - t * 0.05);
+            ctx.drawImage(getGlyph(text, t < 2 ? WHITE : GREEN), x, Math.round(charY) - GLYPH_BASELINE);
           }
         }
 
@@ -95,12 +116,16 @@ export default function CyberMatrixRain() {
 
         drops[i] += speeds[i] * 0.35 * dtModifier;
       }
+      ctx.globalAlpha = 1;
 
     };
 
     // Reduced motion: no falling characters at all (a static frame would be empty anyway).
     if (reducedMotion) {
-      return () => window.removeEventListener('resize', handleResize);
+      return () => {
+        active = false;
+        window.removeEventListener('resize', handleResize);
+      };
     }
 
     // Fixed 60 fps cap: the rain only plays on the boot screen, where the visitor switches
@@ -108,6 +133,7 @@ export default function CyberMatrixRain() {
     const stopLoop = startAnimationLoop(draw, { element: canvas, fps: 60 });
 
     return () => {
+      active = false;
       window.removeEventListener('resize', handleResize);
       stopLoop();
     };

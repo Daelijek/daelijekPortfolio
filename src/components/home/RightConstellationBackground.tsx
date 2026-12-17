@@ -4,18 +4,21 @@ import React, { useEffect, useRef } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { useThemeAudio } from '../../context/ThemeAudioContext';
 import { startAnimationLoop, FPS_BY_TIER } from '../../lib/animationLoop';
+import { createConstellationPainter, themeRgb, type ConstellationParticle } from '../../lib/constellation';
 
-/** A node of the animated constellation. */
-interface Particle {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  radius: number;
-  pulseSpeed: number;
-  pulsePhase: number;
-  isHub: boolean;
-}
+const LOOK = {
+  hubLineAlpha: 0.3,
+  lineAlpha: 0.15,
+  mouseLinkRadius: 130,
+  mouseLinkAlpha: 0.45,
+  hubScale: 1.2,
+  hubPulseScale: 0.4,
+  hubAlpha: 0.8,
+  nodeAlpha: 0.4,
+  nodePulseAlpha: 0.3,
+  auraAlpha: 0.1,
+  auraPulseAlpha: 0.12,
+};
 
 export default function RightConstellationBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -32,20 +35,14 @@ export default function RightConstellationBackground() {
     let width = 0;
     let drawStatic: (() => void) | null = null; // set once render exists; used to repaint after resize
     let height = 0;
+    // Canvas position, cached so mousemove never forces a synchronous layout.
+    let canvasLeft = 0;
+    let canvasTop = 0;
 
-    const getColor = () => {
-      switch (theme) {
-        case 'cyan':
-          return { r: 0, g: 243, b: 255 };
-        case 'amber':
-          return { r: 255, g: 184, b: 0 };
-        case 'crimson':
-          return { r: 255, g: 0, b: 85 };
-        case 'obsidian':
-          return { r: 255, g: 255, b: 255 };
-        default:
-          return { r: 0, g: 255, b: 159 }; // Acid Green
-      }
+    const updateOffset = () => {
+      const rect = canvas.getBoundingClientRect();
+      canvasLeft = rect.left;
+      canvasTop = rect.top;
     };
 
     const resize = () => {
@@ -65,6 +62,7 @@ export default function RightConstellationBackground() {
 
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.scale(dpr, dpr);
+      updateOffset();
       if (drawStatic) drawStatic();
     };
 
@@ -74,6 +72,7 @@ export default function RightConstellationBackground() {
       resizeObserver.observe(canvas.parentElement);
     }
     window.addEventListener('resize', resize);
+    window.addEventListener('scroll', updateOffset, { passive: true });
 
     const isMobileOrTouch =
       typeof window !== 'undefined' &&
@@ -83,9 +82,8 @@ export default function RightConstellationBackground() {
        window.innerWidth < 1024);
 
     const handleMouseMove = (e: MouseEvent) => {
-      const rect = canvas.getBoundingClientRect();
-      mouseRef.current.targetX = e.clientX - rect.left;
-      mouseRef.current.targetY = e.clientY - rect.top;
+      mouseRef.current.targetX = e.clientX - canvasLeft;
+      mouseRef.current.targetY = e.clientY - canvasTop;
     };
 
     const handleMouseLeave = () => {
@@ -94,15 +92,17 @@ export default function RightConstellationBackground() {
     };
 
     if (!isMobileOrTouch) {
-      window.addEventListener('mousemove', handleMouseMove);
+      window.addEventListener('mousemove', handleMouseMove, { passive: true });
       if (canvas.parentElement) {
         canvas.parentElement.addEventListener('mouseleave', handleMouseLeave);
       }
     }
 
+    const paint = createConstellationPainter(themeRgb(theme), LOOK);
+
     // Initialize particles
     const count = perfTier === 'saver' ? 24 : perfTier === 'med' ? 45 : 70;
-    const particles: Particle[] = [];
+    const particles: ConstellationParticle[] = [];
 
     for (let i = 0; i < count; i++) {
       particles.push({
@@ -134,7 +134,6 @@ export default function RightConstellationBackground() {
         mouseRef.current.y += (mouseRef.current.targetY - mouseRef.current.y) * ease;
       }
 
-      const color = getColor();
       const mouse = mouseRef.current;
       const connectionDist = width < 500 ? 95 : 120;
 
@@ -154,8 +153,9 @@ export default function RightConstellationBackground() {
         if (mouse.x > -500) {
           const dx = mouse.x - p.x;
           const dy = mouse.y - p.y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-          if (dist < 140 && dist > 0.01) {
+          const d2 = dx * dx + dy * dy;
+          if (d2 < 19600 && d2 > 0.0001) {
+            const dist = Math.sqrt(d2);
             const force = (1 - dist / 140) * 1.5 * dt;
             p.x -= (dx / dist) * force;
             p.y -= (dy / dist) * force;
@@ -163,65 +163,7 @@ export default function RightConstellationBackground() {
         }
       }
 
-      // Draw constellation connective lines
-      for (let i = 0; i < particles.length; i++) {
-        const p1 = particles[i];
-
-        for (let j = i + 1; j < particles.length; j++) {
-          const p2 = particles[j];
-          const dx = p1.x - p2.x;
-          const dy = p1.y - p2.y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-
-          if (dist < connectionDist) {
-            const alpha = (1 - dist / connectionDist) * (p1.isHub || p2.isHub ? 0.3 : 0.15);
-            ctx.beginPath();
-            ctx.moveTo(p1.x, p1.y);
-            ctx.lineTo(p2.x, p2.y);
-            ctx.strokeStyle = `rgba(${color.r}, ${color.g}, ${color.b}, ${alpha})`;
-            ctx.lineWidth = p1.isHub && p2.isHub ? 1.0 : 0.6;
-            ctx.stroke();
-          }
-        }
-
-        // Draw mouse connection links
-        if (mouse.x > -500) {
-          const mdx = p1.x - mouse.x;
-          const mdy = p1.y - mouse.y;
-          const mdist = Math.sqrt(mdx * mdx + mdy * mdy);
-          if (mdist < 130) {
-            const mAlpha = (1 - mdist / 130) * 0.45;
-            ctx.beginPath();
-            ctx.moveTo(p1.x, p1.y);
-            ctx.lineTo(mouse.x, mouse.y);
-            ctx.strokeStyle = `rgba(${color.r}, ${color.g}, ${color.b}, ${mAlpha})`;
-            ctx.lineWidth = 0.8;
-            ctx.stroke();
-          }
-        }
-      }
-
-      // Draw nodes/particles
-      for (let i = 0; i < particles.length; i++) {
-        const p = particles[i];
-        const pulse = Math.sin(time * p.pulseSpeed + p.pulsePhase) * 0.5 + 0.5;
-        const currentRadius = p.isHub ? p.radius * (1.2 + pulse * 0.4) : p.radius;
-        const baseAlpha = p.isHub ? 0.8 : 0.4 + pulse * 0.3;
-
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, currentRadius, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${color.r}, ${color.g}, ${color.b}, ${baseAlpha})`;
-        ctx.fill();
-
-        if (p.isHub) {
-          // Subtle glow aura around major hub nodes
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, currentRadius * 2.8, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(${color.r}, ${color.g}, ${color.b}, ${0.1 + pulse * 0.12})`;
-          ctx.fill();
-        }
-      }
-
+      paint(ctx, particles, mouse, connectionDist, time);
     };
 
     if (reducedMotion) drawStatic = () => render(0);
@@ -234,6 +176,7 @@ export default function RightConstellationBackground() {
 
     return () => {
       window.removeEventListener('resize', resize);
+      window.removeEventListener('scroll', updateOffset);
       if (!isMobileOrTouch) {
         window.removeEventListener('mousemove', handleMouseMove);
         if (canvas.parentElement) {

@@ -4,28 +4,48 @@ import React, { useRef, useEffect } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { startAnimationLoop } from '../../lib/animationLoop';
 
+// Phosphor trail of the lit headline: an 80px decay behind the laser and a 3px sharp edge
+// ahead of it. The trail is a fixed-size "beam" window with a static mask that is moved
+// with transforms only (the GPU composites it), instead of rebuilding a mask-image
+// gradient every frame, which forced the glowing headline (two large text-shadows) to be
+// repainted 60 times per second.
+const BLEED = 60; // px of glow around the headline (matches -inset-[60px] p-[60px])
+const TAIL = 80;
+const LEAD = 3;
+const BEAM_HEIGHT = TAIL + LEAD;
+const MASK_DOWN = `linear-gradient(to bottom, transparent 0px, rgba(0,0,0,0.15) ${TAIL - 48}px, rgba(0,0,0,0.6) ${TAIL - 20}px, black ${TAIL - 1}px, black ${TAIL + 1}px, transparent ${BEAM_HEIGHT}px)`;
+const MASK_UP = `linear-gradient(to bottom, transparent 0px, black ${LEAD - 1}px, black ${LEAD + 1}px, rgba(0,0,0,0.6) ${LEAD + 20}px, rgba(0,0,0,0.15) ${LEAD + 48}px, transparent ${BEAM_HEIGHT}px)`;
+
+const setMask = (el: HTMLElement, mask: string) => {
+  el.style.webkitMaskImage = mask;
+  el.style.maskImage = mask;
+};
+
 export default function TrueLaserScanner() {
   const containerRef = useRef<HTMLDivElement>(null);
   const laserRef = useRef<HTMLDivElement>(null);
   const textContainerRef = useRef<HTMLDivElement>(null);
-  const illuminatedWrapperRef = useRef<HTMLDivElement>(null);
-  const prevYRef = useRef(0);
+  const beamRef = useRef<HTMLDivElement>(null);
+  const beamTextRef = useRef<HTMLDivElement>(null);
   const reducedMotion = useReducedMotion();
 
   useEffect(() => {
     const container = containerRef.current;
     const laser = laserRef.current;
     const textContainer = textContainerRef.current;
-    const illuminatedWrapper = illuminatedWrapperRef.current;
-    if (!container || !laser || !textContainer || !illuminatedWrapper) return;
+    const beam = beamRef.current;
+    const beamText = beamTextRef.current;
+    if (!container || !laser || !textContainer || !beam || !beamText) return;
 
     // Reduced motion: no sweeping laser, the headline is simply fully lit.
     if (reducedMotion) {
       laser.style.display = 'none';
-      illuminatedWrapper.style.webkitMaskImage = 'none';
-      illuminatedWrapper.style.maskImage = 'none';
+      beam.style.height = '100%';
+      setMask(beam, 'none');
       return () => {
         laser.style.display = '';
+        beam.style.height = '';
+        setMask(beam, MASK_DOWN);
       };
     }
 
@@ -34,13 +54,13 @@ export default function TrueLaserScanner() {
 
     // Layout is measured on resize and every ~30 frames instead of twice per frame:
     // reading getBoundingClientRect() inside the loop forced a synchronous reflow each frame.
-    const layout = { H: 0, textTop: 0, textHeight: 0 };
+    const layout = { H: 0, textTop: 0, dpr: 1 };
     const measure = () => {
       const containerRect = container.getBoundingClientRect();
       const textRect = textContainer.getBoundingClientRect();
       layout.H = containerRect.height;
       layout.textTop = textRect.top - containerRect.top;
-      layout.textHeight = textRect.height;
+      layout.dpr = window.devicePixelRatio || 1;
     };
     measure();
     const resizeObserver = new ResizeObserver(measure);
@@ -48,82 +68,39 @@ export default function TrueLaserScanner() {
     resizeObserver.observe(textContainer);
 
     let frameCount = 0;
+    let prevY = 0;
+    let wasMovingDown: boolean | null = null;
+
     const update = (_dt: number, currentTime: number) => {
       // Cheap safety net for position changes ResizeObserver can't see (e.g. entrance transforms).
       if (++frameCount % 30 === 0) measure();
 
-      const H = layout.H;
       const elapsed = currentTime - startTime;
 
       // Smooth Sine Ping-Pong 0 -> H -> 0
       const progress = 0.5 - 0.5 * Math.cos(((elapsed % duration) / duration) * 2 * Math.PI);
-      const laserY = progress * H;
+      const laserY = progress * layout.H;
 
       // Determine travel direction
-      const isMovingDown = laserY >= prevYRef.current;
-      prevYRef.current = laserY;
+      const isMovingDown = laserY >= prevY;
+      prevY = laserY;
 
       // Move 1px laser line
       laser.style.transform = `translate3d(0, ${laserY}px, 0)`;
 
-      // Calculate exact laser offset relative to the illuminated wrapper
-      const bleed = 60; // 60px bleed buffer
-      const textTop = layout.textTop;
-      const textHeight = layout.textHeight;
-      const totalHeight = textHeight + bleed * 2;
-      
-      // Exact laser center coordinate relative to the illuminated wrapper top
-      const offset = (laserY - textTop) + bleed;
-
-      const tailLength = 80; // 80px smooth phosphor decay trail
-      const leadSharp = 3;   // 3px razor-sharp leading edge
-
-      // Clamped gradient stops to prevent any browser negative-pixel gradient clipping
-      const clamp = (val: number) => Math.max(0, Math.min(totalHeight, val));
-
-      let mask;
-      if (isMovingDown) {
-        // Moving DOWN: Leading edge is AT the laser (sharp below), trailing decay is ABOVE
-        const p0 = clamp(offset - tailLength);
-        const p1 = clamp(offset - tailLength * 0.6);
-        const p2 = clamp(offset - tailLength * 0.25);
-        const pPeakStart = clamp(offset - 1);
-        const pPeakEnd = clamp(offset + 1);
-        const pLead = clamp(offset + leadSharp);
-
-        mask = `linear-gradient(to bottom, 
-          transparent 0px, 
-          transparent ${p0}px, 
-          rgba(0,0,0,0.15) ${p1}px, 
-          rgba(0,0,0,0.6) ${p2}px, 
-          black ${pPeakStart}px, 
-          black ${pPeakEnd}px, 
-          transparent ${pLead}px, 
-          transparent ${totalHeight}px
-        )`;
-      } else {
-        // Moving UP: Leading edge is AT the laser (sharp above), trailing decay is BELOW
-        const pLead = clamp(offset - leadSharp);
-        const pPeakStart = clamp(offset - 1);
-        const pPeakEnd = clamp(offset + 1);
-        const p2 = clamp(offset + tailLength * 0.25);
-        const p1 = clamp(offset + tailLength * 0.6);
-        const p0 = clamp(offset + tailLength);
-
-        mask = `linear-gradient(to bottom, 
-          transparent 0px, 
-          transparent ${pLead}px, 
-          black ${pPeakStart}px, 
-          black ${pPeakEnd}px, 
-          rgba(0,0,0,0.6) ${p2}px, 
-          rgba(0,0,0,0.15) ${p1}px, 
-          transparent ${p0}px, 
-          transparent ${totalHeight}px
-        )`;
+      // The trail flips direction twice per loop; only then does the (static) mask change.
+      if (isMovingDown !== wasMovingDown) {
+        wasMovingDown = isMovingDown;
+        setMask(beam, isMovingDown ? MASK_DOWN : MASK_UP);
       }
 
-      illuminatedWrapper.style.webkitMaskImage = mask;
-      illuminatedWrapper.style.maskImage = mask;
+      // Laser position inside the glow area, then the beam window around it. The lit copy of
+      // the headline moves the opposite way so it stays aligned with the muted base text.
+      // Snapping to whole device pixels keeps both layers pixel-aligned (no shimmer).
+      const offset = laserY - layout.textTop + BLEED;
+      const beamTop = Math.round((isMovingDown ? offset - TAIL : offset - LEAD) * layout.dpr) / layout.dpr;
+      beam.style.transform = `translate3d(0, ${beamTop}px, 0)`;
+      beamText.style.transform = `translate3d(0, ${-beamTop}px, 0)`;
     };
 
     const stopLoop = startAnimationLoop(update, { element: container });
@@ -161,18 +138,27 @@ export default function TrueLaserScanner() {
             <span className="block">DEVELOPER</span>
           </h1>
 
-          {/* Top Layer: Glowing Acid Green Text with 60px Bleed Buffer and Clamped Precision Mask */}
-          <div
-            ref={illuminatedWrapperRef}
-            aria-hidden="true"
-            className="absolute -inset-[60px] p-[60px] pointer-events-none select-none"
-            style={{
-              willChange: 'mask-image, -webkit-mask-image',
-            }}
-          >
-            <div className="text-3xl xs:text-4xl sm:text-5xl md:portrait:text-5xl md:max-xl:landscape:text-4xl lg:max-xl:landscape:text-5xl xl:text-5xl 2xl:text-7xl font-black uppercase font-display leading-[0.88] tracking-tighter text-[var(--accent-color)] text-glow-strong text-right md:max-xl:landscape:text-left xl:text-left">
-              <span className="block">CREATIVE</span>
-              <span className="block">DEVELOPER</span>
+          {/* Top Layer: Glowing Acid Green Text, visible only inside the moving beam window.
+              The outer box is the 60px glow bleed around the headline and clips the beam to it. */}
+          <div aria-hidden="true" className="absolute -inset-[60px] overflow-hidden pointer-events-none select-none">
+            <div
+              ref={beamRef}
+              className="absolute inset-x-0 top-0 overflow-hidden"
+              style={{
+                height: BEAM_HEIGHT,
+                willChange: 'transform',
+                WebkitMaskImage: MASK_DOWN,
+                maskImage: MASK_DOWN,
+                WebkitMaskRepeat: 'no-repeat',
+                maskRepeat: 'no-repeat',
+              }}
+            >
+              <div ref={beamTextRef} className="p-[60px]" style={{ willChange: 'transform' }}>
+                <div className="text-3xl xs:text-4xl sm:text-5xl md:portrait:text-5xl md:max-xl:landscape:text-4xl lg:max-xl:landscape:text-5xl xl:text-5xl 2xl:text-7xl font-black uppercase font-display leading-[0.88] tracking-tighter text-[var(--accent-color)] text-glow-strong text-right md:max-xl:landscape:text-left xl:text-left">
+                  <span className="block">CREATIVE</span>
+                  <span className="block">DEVELOPER</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>

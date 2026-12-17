@@ -1,16 +1,39 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
-import { motion } from 'framer-motion';
+import { motion, type MotionValue } from 'framer-motion';
 import { FileDown } from 'lucide-react';
 import { FaGithub, FaLinkedin, FaTelegram } from 'react-icons/fa6';
 import { SiLeetcode } from 'react-icons/si';
 import { useThemeAudio } from '@/context/ThemeAudioContext';
 import { useI18n } from '@/i18n/I18nProvider';
 
+const toPercent = (progress: number) => Math.min(100, Math.max(0, Math.round(progress * 100)));
+
+/** Whole-number scroll percentage; re-renders only the component that uses it. */
+function useScrollPercent(progress: MotionValue<number>) {
+  const [percent, setPercent] = useState(() => toPercent(progress.get()));
+  useEffect(() => progress.on('change', (latest) => setPercent(toPercent(latest))), [progress]);
+  return percent;
+}
+
+function ScrollPercent({ progress }: { progress: MotionValue<number> }) {
+  return <>{useScrollPercent(progress)}</>;
+}
+
+function ScrollBar({ progress }: { progress: MotionValue<number> }) {
+  const percent = useScrollPercent(progress);
+  return (
+    <div
+      style={{ width: `${percent}%` }}
+      className="h-full bg-[var(--accent-color)] shadow-[0_0_10px_var(--accent-glow)] transition-[width] duration-150"
+    />
+  );
+}
+
 /** Left column: photo, scroll telemetry, key facts, CV download and social links. */
-export default function ProfileSidebar({ scrollPercent }: { scrollPercent: number }) {
+export default function ProfileSidebar({ scrollProgress }: { scrollProgress: MotionValue<number> }) {
   const { playHover, playDownload } = useThemeAudio();
   const { common: content } = useI18n();
   const [cvDownloaded, setCvDownloaded] = useState(false);
@@ -64,7 +87,7 @@ export default function ProfileSidebar({ scrollPercent }: { scrollPercent: numbe
               </span>
             </div>
             <span className="text-[10px] px-2 py-0.5 rounded bg-black/80 border border-white/20 text-white/80 font-mono">
-              {scrollPercent}% SCROLL
+              <ScrollPercent progress={scrollProgress} />% SCROLL
             </span>
           </div>
         </div>
@@ -73,13 +96,10 @@ export default function ProfileSidebar({ scrollPercent }: { scrollPercent: numbe
         <div className="space-y-1.5 pt-1">
           <div className="flex items-center justify-between text-[10.5px] text-white/55 font-mono">
             <span>SCROLL_TELEMETRY</span>
-            <span className="text-[var(--accent-color)] font-bold">{scrollPercent}%</span>
+            <span className="text-[var(--accent-color)] font-bold"><ScrollPercent progress={scrollProgress} />%</span>
           </div>
           <div className="w-full h-1 rounded-full bg-white/[0.06] overflow-hidden">
-            <div
-              style={{ width: `${scrollPercent}%` }}
-              className="h-full bg-[var(--accent-color)] shadow-[0_0_10px_var(--accent-glow)] transition-[width] duration-150"
-            />
+            <ScrollBar progress={scrollProgress} />
           </div>
         </div>
 
