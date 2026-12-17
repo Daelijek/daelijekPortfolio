@@ -3,27 +3,35 @@
 import React, { useEffect, useRef } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { useThemeAudio } from '../../context/ThemeAudioContext';
+import { useLocalizedPath } from '../../i18n/I18nProvider';
 import { startAnimationLoop, FPS_BY_TIER } from '../../lib/animationLoop';
+import { createConstellationPainter, themeRgb, type ConstellationParticle } from '../../lib/constellation';
 
-/** A node of the animated constellation. */
-interface Particle {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  radius: number;
-  pulseSpeed: number;
-  pulsePhase: number;
-  isHub: boolean;
-}
+const LOOK = {
+  hubLineAlpha: 0.35,
+  lineAlpha: 0.18,
+  mouseLinkRadius: 140,
+  mouseLinkAlpha: 0.45,
+  hubScale: 1.15,
+  hubPulseScale: 0.35,
+  hubAlpha: 0.85,
+  nodeAlpha: 0.45,
+  nodePulseAlpha: 0.3,
+  auraAlpha: 0.12,
+  auraPulseAlpha: 0.14,
+};
 
 export default function ParticlesCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const mouseRef = useRef({ x: -1000, y: -1000, targetX: -1000, targetY: -1000 });
   const { theme, perfTier } = useThemeAudio();
   const reducedMotion = useReducedMotion();
+  // The home page paints its own opaque full-screen HUD over this canvas, so animating it
+  // there would burn CPU on pixels nobody can see.
+  const isHome = useLocalizedPath().path === '/';
 
   useEffect(() => {
+    if (isHome) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -61,27 +69,18 @@ export default function ParticlesCanvas() {
     };
 
     if (!isMobileOrTouch) {
-      window.addEventListener('mousemove', handleMouseMove);
+      window.addEventListener('mousemove', handleMouseMove, { passive: true });
       document.addEventListener('mouseleave', handleMouseLeave);
     }
 
-    // Color based on active theme
-    const getThemeColor = () => {
-      switch (theme) {
-        case 'cyan': return { r: 0, g: 243, b: 255 };
-        case 'amber': return { r: 255, g: 184, b: 0 };
-        case 'crimson': return { r: 255, g: 0, b: 85 };
-        case 'obsidian': return { r: 255, g: 255, b: 255 };
-        default: return { r: 0, g: 255, b: 159 }; // Acid Green
-      }
-    };
+    const paint = createConstellationPainter(themeRgb(theme), LOOK);
 
     // Calculate dynamic node count based on screen area & performance tier
     const area = width * height;
     const baseDensity = perfTier === 'saver' ? 32000 : perfTier === 'med' ? 19000 : 12500;
     const particleCount = Math.min(150, Math.max(35, Math.round(area / baseDensity)));
 
-    const particles: Particle[] = [];
+    const particles: ConstellationParticle[] = [];
     for (let i = 0; i < particleCount; i++) {
       const isHub = Math.random() > 0.82; // 18% are primary hub nodes
       particles.push({
@@ -113,11 +112,10 @@ export default function ParticlesCanvas() {
       mouseRef.current.y += (mouseRef.current.targetY - mouseRef.current.y) * 0.08 * dtModifier;
 
       ctx.clearRect(0, 0, width, height);
-      const color = getThemeColor();
       const mouse = mouseRef.current;
       const connectionDist = width < 640 ? 95 : 125;
 
-      // 1. Update Positions
+      // Update positions
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
         p.x += p.vx * dtModifier;
@@ -133,8 +131,9 @@ export default function ParticlesCanvas() {
         if (mouse.x > -500) {
           const dx = mouse.x - p.x;
           const dy = mouse.y - p.y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-          if (dist < 140 && dist > 0.01) {
+          const d2 = dx * dx + dy * dy;
+          if (d2 < 19600 && d2 > 0.0001) {
+            const dist = Math.sqrt(d2);
             const force = ((1 - dist / 140) * 1.4) * dtModifier;
             p.x -= (dx / dist) * force;
             p.y -= (dy / dist) * force;
@@ -142,66 +141,7 @@ export default function ParticlesCanvas() {
         }
       }
 
-      // 2. Draw Constellation Connective Lines
-      for (let i = 0; i < particles.length; i++) {
-        const p1 = particles[i];
-
-        for (let j = i + 1; j < particles.length; j++) {
-          const p2 = particles[j];
-          const dx = p1.x - p2.x;
-          const dy = p1.y - p2.y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-
-          if (dist < connectionDist) {
-            const alphaFactor = p1.isHub || p2.isHub ? 0.35 : 0.18;
-            const alpha = (1 - dist / connectionDist) * alphaFactor;
-            ctx.beginPath();
-            ctx.moveTo(p1.x, p1.y);
-            ctx.lineTo(p2.x, p2.y);
-            ctx.strokeStyle = `rgba(${color.r}, ${color.g}, ${color.b}, ${alpha})`;
-            ctx.lineWidth = p1.isHub && p2.isHub ? 1.0 : 0.6;
-            ctx.stroke();
-          }
-        }
-
-        // Draw interactive mouse connection links
-        if (mouse.x > -500) {
-          const mdx = p1.x - mouse.x;
-          const mdy = p1.y - mouse.y;
-          const mdist = Math.sqrt(mdx * mdx + mdy * mdy);
-          if (mdist < 140) {
-            const mAlpha = (1 - mdist / 140) * 0.45;
-            ctx.beginPath();
-            ctx.moveTo(p1.x, p1.y);
-            ctx.lineTo(mouse.x, mouse.y);
-            ctx.strokeStyle = `rgba(${color.r}, ${color.g}, ${color.b}, ${mAlpha})`;
-            ctx.lineWidth = 0.8;
-            ctx.stroke();
-          }
-        }
-      }
-
-      // 3. Draw Nodes / Particles with Hub Auras
-      for (let i = 0; i < particles.length; i++) {
-        const p = particles[i];
-        const pulse = Math.sin(time * p.pulseSpeed + p.pulsePhase) * 0.5 + 0.5;
-        const currentRadius = p.isHub ? p.radius * (1.15 + pulse * 0.35) : p.radius;
-        const baseAlpha = p.isHub ? 0.85 : 0.45 + pulse * 0.3;
-
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, currentRadius, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${color.r}, ${color.g}, ${color.b}, ${baseAlpha})`;
-        ctx.fill();
-
-        // Pulsing glow aura around hub nodes
-        if (p.isHub) {
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, currentRadius * 2.8, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(${color.r}, ${color.g}, ${color.b}, ${0.12 + pulse * 0.14})`;
-          ctx.fill();
-        }
-      }
-
+      paint(ctx, particles, mouse, connectionDist, time);
     };
 
     if (reducedMotion) drawStatic = () => render(0);
@@ -219,12 +159,12 @@ export default function ParticlesCanvas() {
       }
       stopLoop();
     };
-  }, [theme, perfTier, reducedMotion]);
+  }, [theme, perfTier, reducedMotion, isHome]);
 
   return (
     <canvas
       ref={canvasRef}
-      className="fixed inset-0 pointer-events-none z-0 opacity-85 select-none"
+      className={`fixed inset-0 pointer-events-none z-0 opacity-85 select-none ${isHome ? 'hidden' : ''}`}
     />
   );
 }

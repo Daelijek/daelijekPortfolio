@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
 import { motion, useScroll } from 'framer-motion';
 import type { Dictionary } from '@/content/types';
 import AboutCta from './AboutCta';
@@ -13,14 +13,10 @@ import ProfileSidebar from './ProfileSidebar';
 
 export default function AboutContent({ about }: { about: Dictionary['about'] }) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [scrollPercent, setScrollPercent] = useState(0);
 
-  // Page scroll progress shown in the profile sidebar.
+  // Page scroll progress shown in the profile sidebar. Passed down as a MotionValue so only
+  // the small readouts re-render while scrolling, not this whole page.
   const { scrollYProgress } = useScroll({ target: containerRef, offset: ['start start', 'end end'] });
-  useEffect(
-    () => scrollYProgress.on('change', (latest) => setScrollPercent(Math.min(100, Math.max(0, Math.round(latest * 100))))),
-    [scrollYProgress]
-  );
 
   return (
     <div
@@ -49,7 +45,7 @@ export default function AboutContent({ about }: { about: Dictionary['about'] }) 
       </motion.div>
 
       <div className="flex flex-col lg:flex-row items-start gap-10 lg:gap-14 xl:gap-20">
-        <ProfileSidebar scrollPercent={scrollPercent} />
+        <ProfileSidebar scrollProgress={scrollYProgress} />
 
         <div className="flex-1 min-w-0 space-y-20 sm:space-y-24">
           <AboutIntro about={about} />

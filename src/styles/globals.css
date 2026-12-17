@@ -308,6 +308,13 @@ p, span, a, button, li, div {
   animation: borderBeamTravel 2.4s linear infinite;
   background: linear-gradient(to left, #ffffff 0%, var(--accent-color) 25%, transparent 100%);
   filter: drop-shadow(0 0 6px var(--accent-color)) drop-shadow(0 0 12px var(--accent-glow));
+  /* The ray is invisible (opacity 0) until its link is hovered; a running offset-path
+     animation with two drop-shadows would still restyle and repaint every frame. */
+  animation-play-state: paused;
+}
+
+.group:hover .nav-border-beam-ray {
+  animation-play-state: running;
 }
 
 /* Individual Brand Colored Moving Border Light Rays for Socials */
