@@ -35,7 +35,35 @@ export default {
           850: '#0B1015',
           800: '#10161E',
           700: '#18202A',
-        }
+        },
+        // Editorial roles of the case-study template; values live in globals.css (--case-*).
+        fg: {
+          DEFAULT: 'var(--case-fg)',
+          muted: 'var(--case-fg-muted)',
+          subtle: 'var(--case-fg-subtle)',
+        },
+        rule: {
+          DEFAULT: 'var(--case-rule)',
+          strong: 'var(--case-rule-strong)',
+        },
+        // Backdrop of frames and media while they load.
+        canvas: 'var(--case-canvas)',
+        accent: 'var(--accent-color)',
+      },
+      fontSize: {
+        // Case-study type scale: one display size, one section title, one lead, one body, one label.
+        'case-display': ['clamp(2.5rem, 6.2vw, 6rem)', { lineHeight: '0.95', letterSpacing: '-0.02em' }],
+        'case-title': ['clamp(1.75rem, 3.4vw, 3rem)', { lineHeight: '1.08', letterSpacing: '-0.015em' }],
+        'case-stat': ['clamp(1.75rem, 2.5vw, 2.5rem)', { lineHeight: '1.05', letterSpacing: '-0.01em' }],
+        'case-lead': ['clamp(1.25rem, 2.1vw, 1.75rem)', { lineHeight: '1.45', letterSpacing: '-0.005em' }],
+        // Main paragraph of a section (problem, solution, role): between lead and body.
+        'case-text': ['clamp(1.0625rem, 1.3vw, 1.25rem)', { lineHeight: '1.6' }],
+        'case-body': ['1.0625rem', { lineHeight: '1.7' }],
+        'case-label': ['0.6875rem', { lineHeight: '1rem', letterSpacing: '0.16em' }],
+      },
+      spacing: {
+        // Vertical rhythm between case-study sections.
+        section: 'var(--case-section)',
       },
       fontFamily: {
         mono: ['var(--font-mono)', 'JetBrains Mono', 'Fira Code', 'monospace'],
@@ -48,6 +76,8 @@ export default {
         'pulse-subtle': 'pulseSubtle 3s ease-in-out infinite',
         'radar': 'radar 4s linear infinite',
         'border-draw': 'borderDraw 1s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        // Case gallery autoplay: the active progress segment fills, then the next frame comes in.
+        'case-progress': 'caseProgress 5s linear forwards',
       },
       keyframes: {
         scanline: {
@@ -61,6 +91,10 @@ export default {
         radar: {
           '0%': { transform: 'rotate(0deg)' },
           '100%': { transform: 'rotate(360deg)' },
+        },
+        caseProgress: {
+          '0%': { transform: 'scaleX(0)' },
+          '100%': { transform: 'scaleX(1)' },
         },
       }
     },

@@ -21,6 +21,20 @@ const LOOK = {
   auraPulseAlpha: 0.14,
 };
 
+// Case-study pages: the same field, quieter, so it never competes with text and screenshots.
+const CALM_LOOK = {
+  ...LOOK,
+  hubLineAlpha: 0.16,
+  lineAlpha: 0.08,
+  hubAlpha: 0.5,
+  nodeAlpha: 0.22,
+  nodePulseAlpha: 0.18,
+  auraAlpha: 0.05,
+  auraPulseAlpha: 0.06,
+};
+
+const NO_MOUSE = { x: -1000, y: -1000 };
+
 export default function ParticlesCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const mouseRef = useRef({ x: -1000, y: -1000, targetX: -1000, targetY: -1000 });
@@ -28,7 +42,10 @@ export default function ParticlesCanvas() {
   const reducedMotion = useReducedMotion();
   // The home page paints its own opaque full-screen HUD over this canvas, so animating it
   // there would burn CPU on pixels nobody can see.
-  const isHome = useLocalizedPath().path === '/';
+  const { path } = useLocalizedPath();
+  const isHome = path === '/';
+  // Fewer, slower, dimmer nodes with no cursor interaction on case studies.
+  const calm = path.startsWith('/projects/');
 
   useEffect(() => {
     if (isHome) return;
@@ -68,17 +85,20 @@ export default function ParticlesCanvas() {
       }
     };
 
-    if (!isMobileOrTouch) {
+    const interactive = !isMobileOrTouch && !calm;
+    if (interactive) {
       window.addEventListener('mousemove', handleMouseMove, { passive: true });
       document.addEventListener('mouseleave', handleMouseLeave);
     }
 
-    const paint = createConstellationPainter(themeRgb(theme), LOOK);
+    const paint = createConstellationPainter(themeRgb(theme), calm ? CALM_LOOK : LOOK);
+    const speed = calm ? 0.45 : 1;
 
     // Calculate dynamic node count based on screen area & performance tier
     const area = width * height;
     const baseDensity = perfTier === 'saver' ? 32000 : perfTier === 'med' ? 19000 : 12500;
-    const particleCount = Math.min(150, Math.max(35, Math.round(area / baseDensity)));
+    const density = calm ? baseDensity * 2.2 : baseDensity;
+    const particleCount = Math.min(150, Math.max(calm ? 20 : 35, Math.round(area / density)));
 
     const particles: ConstellationParticle[] = [];
     for (let i = 0; i < particleCount; i++) {
@@ -86,8 +106,8 @@ export default function ParticlesCanvas() {
       particles.push({
         x: Math.random() * width,
         y: Math.random() * height,
-        vx: (Math.random() - 0.5) * 0.45,
-        vy: (Math.random() - 0.5) * 0.45,
+        vx: (Math.random() - 0.5) * 0.45 * speed,
+        vy: (Math.random() - 0.5) * 0.45 * speed,
         radius: isHub ? Math.random() * 1.5 + 1.8 : Math.random() * 1.3 + 0.8,
         pulseSpeed: 0.02 + Math.random() * 0.03,
         pulsePhase: Math.random() * Math.PI * 2,
@@ -99,10 +119,10 @@ export default function ParticlesCanvas() {
 
     // dtModifier: elapsed time in 60 fps frames (provided by the shared loop driver)
     const render = (dtModifier: number) => {
-      time += 0.025 * dtModifier;
+      time += 0.025 * dtModifier * speed;
 
       // On touch / mobile devices, provide autonomous gentle orbital drifting
-      if (isMobileOrTouch) {
+      if (isMobileOrTouch && !calm) {
         mouseRef.current.targetX = width * 0.5 + Math.sin(time * 0.4) * (width * 0.35);
         mouseRef.current.targetY = height * 0.5 + Math.cos(time * 0.3) * (height * 0.3);
       }
@@ -128,7 +148,7 @@ export default function ParticlesCanvas() {
         if (p.y > height + 20) p.y = -20;
 
         // Interactive mouse repulsion/funnel
-        if (mouse.x > -500) {
+        if (!calm && mouse.x > -500) {
           const dx = mouse.x - p.x;
           const dy = mouse.y - p.y;
           const d2 = dx * dx + dy * dy;
@@ -141,30 +161,31 @@ export default function ParticlesCanvas() {
         }
       }
 
-      paint(ctx, particles, mouse, connectionDist, time);
+      paint(ctx, particles, calm ? NO_MOUSE : mouse, connectionDist, time);
     };
 
     if (reducedMotion) drawStatic = () => render(0);
 
     const stopLoop = startAnimationLoop(render, {
-      fps: FPS_BY_TIER[perfTier] ?? 60,
+      // The calm drift moves a fraction of a pixel per frame: 30 fps looks identical.
+      fps: calm ? Math.min(30, FPS_BY_TIER[perfTier] ?? 60) : FPS_BY_TIER[perfTier] ?? 60,
       staticFrame: Boolean(reducedMotion),
     });
 
     return () => {
       window.removeEventListener('resize', handleResize);
-      if (!isMobileOrTouch) {
+      if (interactive) {
         window.removeEventListener('mousemove', handleMouseMove);
         document.removeEventListener('mouseleave', handleMouseLeave);
       }
       stopLoop();
     };
-  }, [theme, perfTier, reducedMotion, isHome]);
+  }, [theme, perfTier, reducedMotion, isHome, calm]);
 
   return (
     <canvas
       ref={canvasRef}
-      className={`fixed inset-0 pointer-events-none z-0 opacity-85 select-none ${isHome ? 'hidden' : ''}`}
+      className={`fixed inset-0 pointer-events-none z-0 select-none transition-opacity duration-700 ${calm ? 'opacity-60' : 'opacity-85'} ${isHome ? 'hidden' : ''}`}
     />
   );
 }

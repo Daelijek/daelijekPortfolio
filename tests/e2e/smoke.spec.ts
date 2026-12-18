@@ -93,9 +93,9 @@ test.describe('interactions', () => {
     await skipBootScreen(page);
     await page.goto('/projects/rolesieve');
 
-    const card = page.locator('[role="button"][tabindex="0"]').filter({ hasText: /preview|открыть|ашу/i }).first();
-    await card.scrollIntoViewIfNeeded();
-    await card.focus();
+    const frame = page.getByRole('button', { name: /^Open full size:/ }).first();
+    await frame.scrollIntoViewIfNeeded();
+    await frame.focus();
     await page.keyboard.press('Enter');
 
     const preview = page.getByRole('dialog').last();
@@ -104,7 +104,43 @@ test.describe('interactions', () => {
 
     await page.keyboard.press('Escape');
     await expect(preview).toBeHidden();
-    await expect(card).toBeFocused();
+    await expect(frame).toBeFocused();
+  });
+
+  test('gallery arrows move the active frame and update the caption', async ({ page }) => {
+    await skipBootScreen(page);
+    await page.goto('/projects/rolesieve');
+
+    const current = page.locator('[data-frame][aria-current="true"]');
+    await current.scrollIntoViewIfNeeded();
+    const first = await current.getAttribute('aria-label');
+    await page.getByRole('button', { name: 'Next frame' }).click();
+    await expect(current).not.toHaveAttribute('aria-label', first ?? '');
+  });
+
+  test('gallery is endless: previous from the first frame lands on the last one', async ({ page }) => {
+    await skipBootScreen(page);
+    await page.goto('/projects/rolesieve');
+
+    // Clones are aria-hidden, so role queries see each frame exactly once.
+    const frames = page.getByRole('button', { name: /^Open full size:/ });
+    const lastLabel = await frames.last().getAttribute('aria-label');
+    const current = page.locator('[data-frame][aria-current="true"]');
+    await current.scrollIntoViewIfNeeded();
+    await page.getByRole('button', { name: 'Previous frame' }).click();
+    await expect(current).toHaveAttribute('aria-label', lastLabel ?? '');
+  });
+
+  test('gallery advances on its own when the pointer is elsewhere', async ({ page }) => {
+    await skipBootScreen(page);
+    await page.goto('/projects/rolesieve');
+
+    const current = page.locator('[data-frame][aria-current="true"]');
+    await current.scrollIntoViewIfNeeded();
+    // Rest the pointer on the fixed brand mark, outside the gallery (hovering it pauses autoplay).
+    await page.mouse.move(80, 50);
+    const first = await current.getAttribute('aria-label');
+    await expect(current).not.toHaveAttribute('aria-label', first ?? '', { timeout: 12_000 });
   });
 });
 
@@ -116,11 +152,12 @@ test.describe('reduced motion', () => {
     expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true);
     await expect(page.locator('html')).not.toHaveClass(/lenis/);
 
-    // The gallery ribbon does not auto-scroll.
-    const ribbon = page.locator('[role="button"][tabindex="0"]').filter({ hasText: /preview/i }).first();
-    await ribbon.scrollIntoViewIfNeeded();
-    const before = await ribbon.boundingBox();
+    // The gallery never moves on its own.
+    const frame = page.getByRole('button', { name: /^Open full size:/ }).first();
+    await frame.scrollIntoViewIfNeeded();
+    const before = await frame.boundingBox();
     await page.waitForTimeout(1200);
-    expect((await ribbon.boundingBox())?.x).toBe(before?.x);
+    expect((await frame.boundingBox())?.x).toBe(before?.x);
+    await expect(page.locator('.animate-case-progress')).toHaveCount(0);
   });
 });

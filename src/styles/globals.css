@@ -360,6 +360,31 @@ body:has(#hud-preloader) .hud-cli-trigger {
 .hud-cli-trigger {
   transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1), transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
+/* ===================== Case-study template ===================== */
+
+/* Tokens shared by every case study (Tailwind maps them to fg-*, rule-*, canvas and the
+   `section` spacing). The accent comes from the active theme (--accent-color).
+   Text tints keep >= 4.5:1 contrast on the dark page background. */
+:root {
+  --case-fg: rgb(255 255 255 / 0.92);
+  --case-fg-muted: rgb(255 255 255 / 0.68);
+  --case-fg-subtle: rgb(255 255 255 / 0.52);
+  --case-rule: rgb(255 255 255 / 0.08);
+  --case-rule-strong: rgb(255 255 255 / 0.16);
+  --case-canvas: #07090c;
+  /* Vertical rhythm between sections. */
+  --case-section: clamp(4rem, 10vw, 8rem);
+}
+
+/* Horizontal galleries scroll natively (touch, trackpad, keyboard) without a visible bar. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* ===================== Accessibility ===================== */
 
 /* Visible keyboard focus everywhere (mouse clicks don't trigger :focus-visible). */
