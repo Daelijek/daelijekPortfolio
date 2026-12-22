@@ -36,9 +36,12 @@ describe('toProjectCase', () => {
       expect(c.meta.map((f) => f.label)).toEqual(order.filter((label) => c.meta.some((f) => f.label === label)));
       // Every status code has a translation (no humanized fallback).
       if (project.status) expect(Object.keys(detailUi.statuses)).toContain(project.status);
-      // Context reads problem -> solution with 3–4 short points.
+      // The story has a problem or a solution, and every feature is complete.
       expect(c.context.problem ?? c.context.solution).toBeTruthy();
-      expect(c.context.points.length).toBeLessThanOrEqual(4);
+      expect(c.features.length).toBeGreaterThan(0);
+      // Projects with a gallery illustrate every feature with one of its frames.
+      if (project.gallery) expect(c.features.every((f) => f.shot && c.frames.includes(f.shot))).toBe(true);
+      expect(c.tint).toMatch(/^#[0-9A-F]{6}$/i);
       // Every technology group has a translated label (no humanized fallback key).
       const translated = Object.values(detailUi.stackGroups);
       for (const group of c.role.stack) expect(translated).toContain(group.label);
@@ -79,7 +82,6 @@ describe('toProjectCase', () => {
     const base = en.projects.featured[1];
     const bare: typeof base = {
       ...base,
-      slug: 'no-notes',
       walkthrough: { ...base.walkthrough, architecture: { title: '', desc: '', highlights: [] }, impact: { metrics: [] } },
     };
     const c = toProjectCase(bare, en.projects.detailUi, 1);

@@ -137,10 +137,32 @@ test.describe('interactions', () => {
 
     const current = page.locator('[data-frame][aria-current="true"]');
     await current.scrollIntoViewIfNeeded();
-    // Rest the pointer on the fixed brand mark, outside the gallery (hovering it pauses autoplay).
-    await page.mouse.move(80, 50);
+    // Rest the pointer on a fixed control, outside the gallery (hovering the gallery pauses autoplay).
+    await page.getByRole('button', { name: 'Global System Settings' }).hover();
     const first = await current.getAttribute('aria-label');
     await expect(current).not.toHaveAttribute('aria-label', first ?? '', { timeout: 12_000 });
+  });
+
+  test('next case shows its cover at the cursor and opens on click', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'touch devices show the cover inline');
+    await skipBootScreen(page);
+    await page.goto('/projects/rolesieve');
+
+    const next = page.getByRole('link', { name: /^Next case/ });
+    const preview = page.locator('body > [aria-hidden="true"]', { has: page.locator('img') });
+    await next.scrollIntoViewIfNeeded();
+    await expect(preview).toHaveCSS('opacity', '0');
+    await next.hover();
+    await expect(preview).toHaveCSS('opacity', '1');
+    await next.click();
+    await expect(page).toHaveURL(/\/projects\/opengov-kz$/);
+  });
+
+  test('a project without screenshots shows its cover once and no gallery', async ({ page }) => {
+    await skipBootScreen(page);
+    await page.goto('/projects/berik-zhunusbek');
+    await expect(page.locator('article header img')).toHaveCount(1);
+    await expect(page.locator('[data-frame]')).toHaveCount(0);
   });
 });
 

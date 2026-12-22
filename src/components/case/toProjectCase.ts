@@ -1,11 +1,8 @@
 import type { FeaturedProject } from '@/content/types';
-import { PROJECT_NOTES } from './notes';
-import type { CaseDetail, CaseDevice, CaseFact, CaseFrame, CaseUi, NextCaseTeaser, ProjectCase } from './types';
+import { FEATURE_SHOTS } from './featureShots';
+import type { CaseDetail, CaseDevice, CaseFact, CaseFeature, CaseFrame, CaseUi, NextCaseTeaser, ProjectCase } from './types';
 
 const nonEmpty = (value: string | null | undefined): value is string => Boolean(value && value.trim());
-
-/** At most this many solution points (the template asks for 3–4). */
-const MAX_POINTS = 4;
 
 /** "FinTrack — Personal Finance Management" -> name "FinTrack", descriptor "Personal Finance Management". */
 export function splitTitle(title: string): { name: string; descriptor?: string } {
@@ -61,9 +58,10 @@ export function toProjectCase(project: FeaturedProject, ui: CaseUi, total: numbe
   // Projects without a gallery still get one frame: the cover.
   const frames = gallery.length > 0 ? gallery : [{ id: 'cover', src: project.image, media: mediaOf(project.image), title: project.title }];
 
-  // Solution points: the concept highlights, or the feature names when there are none.
-  const highlights = walkthrough?.concept?.highlights ?? [];
-  const points = (highlights.length > 0 ? highlights : (walkthrough?.features ?? []).map((f) => f.title)).filter(nonEmpty).slice(0, MAX_POINTS);
+  const shots = FEATURE_SHOTS[project.slug] ?? [];
+  const features: CaseFeature[] = (walkthrough?.features ?? [])
+    .map((f, i) => ({ title: f.title, body: f.desc, shot: gallery.find((frame) => frame.id === shots[i]) }))
+    .filter((f) => nonEmpty(f.title) && nonEmpty(f.body));
 
   const groupLabels: Record<string, string> = ui.stackGroups;
   // Groups differ per project; the inferred union marks absent groups as `undefined`.
@@ -74,23 +72,22 @@ export function toProjectCase(project: FeaturedProject, ui: CaseUi, total: numbe
     title: architecture?.title,
     body: architecture?.desc,
     points: (architecture?.highlights ?? []).filter(nonEmpty),
-    notes: PROJECT_NOTES[project.slug] ?? [],
   };
-  const hasDetail = nonEmpty(detail.title) || nonEmpty(detail.body) || detail.points.length > 0 || detail.notes.length > 0;
+  const hasDetail = nonEmpty(detail.title) || nonEmpty(detail.body) || detail.points.length > 0;
 
   const results: CaseFact[] = (walkthrough?.impact?.metrics ?? [])
-    .map((m) => ({ label: m.label.replace(/_/g, ' '), value: m.value }))
+    .map(({ label, value }) => ({ label, value }))
     .filter((fact) => nonEmpty(fact.label) && nonEmpty(fact.value));
 
   return {
     slug: project.slug,
     index: project.num,
     total,
+    tint: dossier?.colorPalette?.[0]?.hex ?? 'var(--accent-color)',
     name,
     descriptor,
     title: project.title,
     tagline: project.tagline || project.description,
-    category: project.category,
     cover: project.image,
     links: {
       live: project.liveUrl ?? undefined,
@@ -102,12 +99,11 @@ export function toProjectCase(project: FeaturedProject, ui: CaseUi, total: numbe
     context: {
       problem: overview?.challenge || undefined,
       solution: overview?.solution || undefined,
-      points,
     },
+    features,
     role: {
       body: overview?.myRole || undefined,
       stack: Object.entries(technologies).flatMap(([key, items]) => (items && items.length > 0 ? [{ label: groupLabels[key] ?? humanizeKey(key), items }] : [])),
-      palette: dossier?.colorPalette ?? [],
     },
     detail: hasDetail ? detail : undefined,
     results: results.length > 0 ? results : undefined,

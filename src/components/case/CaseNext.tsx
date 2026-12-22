@@ -7,7 +7,8 @@ import Link from 'next/link';
 import { motion, useMotionValue, useReducedMotion, useSpring } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import { useThemeAudio } from '@/context/ThemeAudioContext';
-import { CONTAINER, LABEL } from './layout';
+import { caseFont } from './font';
+import { CONTAINER, HEADING, LABEL } from './layout';
 import type { CaseUi, NextCaseTeaser } from './types';
 
 // Devices with a real cursor get the floating preview; touch devices see the cover inline.
@@ -25,7 +26,7 @@ const SPRING = { damping: 28, stiffness: 320, mass: 0.35 };
 
 /**
  * 7. The whole block is one link to the next case study (the last one wraps to the first):
- * label row, the next project's name at display size with a large arrow, and its one-line
+ * heading row, the next project's name at display size with a large arrow, and its one-line
  * essence. With a mouse, a small window with the next project's cover follows
  * the cursor while it is over the block (motion values + spring, no re-render per move);
  * on touch devices the cover is shown inline instead.
@@ -65,7 +66,7 @@ export default function CaseNext({ next, href, ui }: { next: NextCaseTeaser; hre
   };
 
   return (
-    <section aria-labelledby="case-next" className="border-t border-rule">
+    <section aria-labelledby="case-next" className="bg-panel">
       <Link
         href={href}
         aria-labelledby="case-next case-next-name"
@@ -79,16 +80,18 @@ export default function CaseNext({ next, href, ui }: { next: NextCaseTeaser; hre
         className="group block outline-offset-[-2px]"
       >
         <div className={`${CONTAINER} pb-40 pt-section`}>
-          <div className={`flex items-center justify-between text-fg-subtle ${LABEL}`}>
-            <h2 id="case-next">{ui.nextCaseStudy}</h2>
-            <span>
+          <div className="flex items-baseline justify-between gap-6">
+            <h2 id="case-next" className={HEADING}>
+              {ui.nextCaseStudy}
+            </h2>
+            <span className={`text-fg-subtle ${LABEL}`}>
               <span className="text-accent">{next.index}</span> / {String(next.total).padStart(2, '0')}
             </span>
           </div>
 
           {/* Name and arrow share a row; the arrow is the cue that the list wraps around. */}
           <div className="mt-12 flex min-w-0 items-end justify-between gap-6 sm:gap-10">
-            <p id="case-next-name" className="min-w-0 text-balance font-display text-case-display font-semibold uppercase text-fg transition-colors duration-300 group-hover:text-accent">
+            <p id="case-next-name" className="min-w-0 text-balance text-case-next font-semibold text-fg transition-colors duration-300 group-hover:text-accent">
               {next.name}
             </p>
             <ArrowRight
@@ -119,7 +122,7 @@ export default function CaseNext({ next, href, ui }: { next: NextCaseTeaser; hre
               x: reducedMotion ? x : springX,
               y: reducedMotion ? y : springY,
             }}
-            className="pointer-events-none fixed left-0 top-0 z-[100] select-none"
+            className={`pointer-events-none fixed left-0 top-0 z-[100] select-none ${caseFont.className}`}
           >
             <div className="-translate-x-1/2 -translate-y-[calc(100%+1.25rem)]">
               <div className="w-72 overflow-hidden rounded-xl border border-rule-strong bg-canvas p-1 shadow-[0_24px_60px_rgb(0_0_0/0.85),0_0_24px_var(--accent-glow)]">

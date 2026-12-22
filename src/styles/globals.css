@@ -373,7 +373,65 @@ body:has(#hud-preloader) .hud-cli-trigger {
   --case-rule-strong: rgb(255 255 255 / 0.16);
   --case-canvas: #07090c;
   /* Vertical rhythm between sections. */
-  --case-section: clamp(4rem, 10vw, 8rem);
+  --case-section: clamp(5rem, 10vw, 9rem);
+}
+
+/* The page follows the active theme: glows, panels and small headings mix in its accent.
+   The project's own colour (--project, set on the page) stays on the plates behind the
+   screenshots. Panels let a little of the particle field through. */
+.case-page {
+  --case-plate: color-mix(in oklab, var(--project) 42%, #0b0d11);
+  --case-panel: color-mix(in srgb, color-mix(in oklab, var(--accent-color) 9%, #0b0d11) 84%, transparent);
+  --case-tint-text: color-mix(in oklab, var(--accent-color) 78%, white);
+}
+
+.case-glow {
+  position: absolute;
+  width: 90vmax;
+  height: 90vmax;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent-color) 11%, transparent), transparent);
+  will-change: transform;
+}
+
+.case-glow-a {
+  top: -45vmax;
+  right: -25vmax;
+  animation: case-drift 26s ease-in-out infinite alternate;
+}
+
+.case-glow-b {
+  bottom: -55vmax;
+  left: -35vmax;
+  opacity: 0.7;
+  animation: case-drift 34s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes case-drift {
+  from {
+    transform: translate3d(-8vmax, -4vmax, 0) scale(0.9);
+  }
+  to {
+    transform: translate3d(8vmax, 10vmax, 0) scale(1.15);
+  }
+}
+
+/* Feature screenshots slide up into their plate as it scrolls into view. Pure CSS: browsers
+   without scroll-driven animations simply show them in place. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .case-rise {
+      animation: case-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 45%;
+    }
+  }
+}
+
+@keyframes case-rise {
+  from {
+    transform: translateY(5rem);
+  }
 }
 
 /* Horizontal galleries scroll natively (touch, trackpad, keyboard) without a visible bar. */

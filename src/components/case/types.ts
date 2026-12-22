@@ -3,9 +3,9 @@ import type { Dictionary } from '@/content/types';
 // View model of a case-study page. Every project is rendered from this one shape, so the
 // template never branches on a slug: a new project only has to fill these fields.
 // All strings are already localized. Empty strings/lists and absent optional blocks are
-// simply not rendered (and do not take a section number).
+// simply not rendered.
 //
-// Page order: 1 hero -> 2 gallery -> 3 context -> 4 role & stack -> 5 detail? -> 6 results? -> 7 next.
+// Page order: 1 hero -> 2 gallery -> 3 story -> 4 features -> 5 role & stack -> 6 detail? -> 7 next.
 
 /** How gallery frames are framed: tall phone screens or wide desktop/web screens. */
 export type CaseDevice = 'phone' | 'screen';
@@ -40,18 +40,18 @@ export interface CaseStackGroup {
   items: string[];
 }
 
-export interface CaseSwatch {
-  name: string;
-  hex: string;
+export interface CaseFeature {
+  title: string;
+  body: string;
+  /** The gallery frame that shows this feature (see featureShots.ts). */
+  shot?: CaseFrame;
 }
 
-/** Block 5: an architecture choice or a real technical problem and how it was solved. */
+/** Block 6: an architecture choice or a real technical problem and how it was solved. */
 export interface CaseDetail {
   title?: string;
   body?: string;
   points: string[];
-  /** Short facts verifiable in the repository (see notes.ts). */
-  notes: string[];
 }
 
 export interface ProjectCase {
@@ -59,6 +59,8 @@ export interface ProjectCase {
   /** Position among case studies, e.g. "02", and their total count. */
   index: string;
   total: number;
+  /** The project's own colour (any CSS colour): tints the plates behind screenshots. */
+  tint: string;
 
   // 1. Hero
   /** Product name, and the descriptor after an em dash in the source title, if any. */
@@ -68,7 +70,6 @@ export interface ProjectCase {
   title: string;
   /** The one-line essence under the name. */
   tagline: string;
-  category: string;
   cover: string;
   links: { live?: string; code?: string };
   /** Role, period, platform, status — whichever are known. */
@@ -79,26 +80,26 @@ export interface ProjectCase {
   /** Never empty: a project without a gallery gets its cover as the only frame. */
   frames: CaseFrame[];
 
-  // 3. Context: problem -> solution
+  // 3. Story: problem -> solution
   context: {
     problem?: string;
     solution?: string;
-    /** 3–4 short points of the solution. */
-    points: string[];
   };
 
-  // 4. Role & stack
+  // 4. What it does
+  features: CaseFeature[];
+
+  // 5. Role & stack
   role: {
     /** What I did personally. */
     body?: string;
     stack: CaseStackGroup[];
-    palette: CaseSwatch[];
   };
 
-  /** 5. Interesting detail / challenge — optional. */
+  /** 6. Interesting detail / challenge — optional. */
   detail?: CaseDetail;
 
-  /** 6. Figures — optional; only real, verifiable facts. */
+  /** 6. Figures shown with the detail — optional; only real, verifiable facts. */
   results?: CaseFact[];
 }
 

@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, X } from 'lucide-react';
 import { useDialogFocus } from '@/hooks/useDialogFocus';
 import CaseMedia from './CaseMedia';
+import { caseFont } from './font';
 import { LABEL, pad2 } from './layout';
 import type { CaseDevice, CaseFrame, CaseUi } from './types';
 
@@ -77,7 +78,7 @@ export default function CaseLightbox({ frames, device, index, onChange, onClose,
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.25, ease: 'easeOut' }}
-          className="fixed inset-0 z-[90] flex flex-col bg-[#030405]"
+          className={`fixed inset-0 z-[90] flex flex-col bg-[#030405] ${caseFont.className}`}
         >
           <div className={`flex items-center justify-between gap-6 px-5 py-4 sm:px-8 ${LABEL}`}>
             <button
@@ -90,8 +91,7 @@ export default function CaseLightbox({ frames, device, index, onChange, onClose,
             </button>
             <span className="text-fg-subtle">
               <span className="text-accent">{pad2(index + 1)}</span> / {pad2(count)}
-              <span className="ml-3 hidden normal-case tracking-normal text-fg-muted sm:inline">{frame.title}</span>
-            </span>
+                          </span>
           </div>
 
           <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 sm:px-20" onClick={onClose}>

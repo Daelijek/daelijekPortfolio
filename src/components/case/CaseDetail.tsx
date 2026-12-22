@@ -1,32 +1,43 @@
-import CaseList from './CaseList';
-import CaseSection from './CaseSection';
-import { LABEL } from './layout';
-import type { CaseDetail as CaseDetailData, CaseUi } from './types';
+import { HEADING } from './layout';
+import type { CaseDetail as CaseDetailData, CaseFact, CaseUi } from './types';
 
 /**
- * 5. Optional: one architecture choice or real technical problem — a heading, a paragraph,
- * its points, and short facts that can be checked in the repository.
+ * 6. Optional closing panel in the theme's colour: how it is built (one architecture
+ * choice and its consequences) and the project's figures.
  */
-export default function CaseDetail({ detail, ui, index }: { detail?: CaseDetailData; ui: CaseUi; index: string }) {
-  if (!detail) return null;
-  const { title, body, points, notes } = detail;
+export default function CaseDetail({ detail, results = [], ui }: { detail?: CaseDetailData; results?: CaseFact[]; ui: CaseUi }) {
+  if (!detail && results.length === 0) return null;
 
   return (
-    <CaseSection id="case-detail" index={index} label={ui.detail}>
-      {title && <h3 className="max-w-3xl text-balance font-sans text-case-title font-semibold text-fg">{title}</h3>}
-      {body && <p className="mt-6 max-w-[62ch] text-case-body text-fg-muted">{body}</p>}
-      <CaseList items={points} className="mt-10 max-w-3xl" />
-
-      {notes.length > 0 && (
-        <div className="mt-14 border-t border-rule pt-6">
-          <h4 className={`text-fg-subtle ${LABEL}`}>{ui.engineeringNotes}</h4>
-          <ul className="mt-4 flex flex-wrap gap-x-10 gap-y-2 font-mono text-sm text-fg">
-            {notes.map((note) => (
-              <li key={note}>{note}</li>
-            ))}
-          </ul>
-        </div>
+    <div className="mb-section rounded-2xl bg-panel px-6 py-10 sm:p-12 lg:rounded-3xl lg:p-16">
+      {detail && (
+        <section aria-label={detail.title ?? ui.detail} className="grid grid-cols-1 gap-x-14 gap-y-10 lg:grid-cols-2">
+          <div>
+            <h2 className={HEADING}>{detail.title ?? ui.detail}</h2>
+            {detail.body && <p className="mt-6 max-w-[56ch] text-pretty text-case-text text-fg-muted">{detail.body}</p>}
+          </div>
+          {detail.points.length > 0 && (
+            <ul className="divide-y divide-rule-strong self-end">
+              {detail.points.map((point) => (
+                <li key={point} className="py-5 text-pretty text-case-body text-fg first:pt-0 last:pb-0">
+                  {point}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       )}
-    </CaseSection>
+
+      {results.length > 0 && (
+        <dl aria-label={ui.results} className={`grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4 ${detail ? 'mt-14 lg:mt-20' : ''}`}>
+          {results.map((fact) => (
+            <div key={fact.label} className="flex min-w-0 flex-col-reverse justify-end gap-2">
+              <dt className="text-case-body text-fg-muted">{fact.label}</dt>
+              <dd className="text-case-stat font-semibold text-fg">{fact.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </div>
   );
 }

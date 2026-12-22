@@ -48,18 +48,25 @@ export default {
         },
         // Backdrop of frames and media while they load.
         canvas: 'var(--case-canvas)',
+        // Plates in the project's own colour; panels and small headings in the theme's accent.
+        plate: 'var(--case-plate)',
+        panel: 'var(--case-panel)',
+        tint: 'var(--case-tint-text)',
         accent: 'var(--accent-color)',
       },
       fontSize: {
-        // Case-study type scale: one display size, one section title, one lead, one body, one label.
-        'case-display': ['clamp(2.5rem, 6.2vw, 6rem)', { lineHeight: '0.95', letterSpacing: '-0.02em' }],
-        'case-title': ['clamp(1.75rem, 3.4vw, 3rem)', { lineHeight: '1.08', letterSpacing: '-0.015em' }],
-        'case-stat': ['clamp(1.75rem, 2.5vw, 2.5rem)', { lineHeight: '1.05', letterSpacing: '-0.01em' }],
-        'case-lead': ['clamp(1.25rem, 2.1vw, 1.75rem)', { lineHeight: '1.45', letterSpacing: '-0.005em' }],
-        // Main paragraph of a section (problem, solution, role): between lead and body.
+        // Case-study type scale.
+        'case-display': ['clamp(2.75rem, 5.2vw, 4.75rem)', { lineHeight: '1.02', letterSpacing: '-0.035em' }],
+        // Next project's name at the bottom of the page.
+        'case-next': ['clamp(2.75rem, 8vw, 7.5rem)', { lineHeight: '1', letterSpacing: '-0.04em' }],
+        'case-title': ['clamp(1.75rem, 2.8vw, 2.5rem)', { lineHeight: '1.12', letterSpacing: '-0.025em' }],
+        // The problem: the largest running text.
+        'case-statement': ['clamp(1.375rem, 2.6vw, 2.25rem)', { lineHeight: '1.32', letterSpacing: '-0.02em' }],
+        'case-stat': ['clamp(1.375rem, 2.3vw, 2rem)', { lineHeight: '1.1', letterSpacing: '-0.025em' }],
+        'case-lead': ['clamp(1.125rem, 1.5vw, 1.375rem)', { lineHeight: '1.45', letterSpacing: '-0.01em' }],
+        // Main paragraph of a section (solution, role): between lead and body.
         'case-text': ['clamp(1.0625rem, 1.3vw, 1.25rem)', { lineHeight: '1.6' }],
         'case-body': ['1.0625rem', { lineHeight: '1.7' }],
-        'case-label': ['0.6875rem', { lineHeight: '1rem', letterSpacing: '0.16em' }],
       },
       spacing: {
         // Vertical rhythm between case-study sections.

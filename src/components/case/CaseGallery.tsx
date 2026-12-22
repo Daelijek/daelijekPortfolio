@@ -6,7 +6,7 @@ import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useThemeAudio } from '@/context/ThemeAudioContext';
 import CaseLightbox from './CaseLightbox';
 import CaseMedia from './CaseMedia';
-import { CONTAINER, LABEL, pad2 } from './layout';
+import { CONTAINER, HEADING, LABEL, pad2 } from './layout';
 import type { CaseDevice, CaseFrame, CaseUi } from './types';
 
 interface CaseGalleryProps {
@@ -251,13 +251,13 @@ export default function CaseGallery({ frames, device, ui }: CaseGalleryProps) {
       onPointerLeave={() => setHovered(false)}
       onFocus={onSectionFocus}
       onBlur={onSectionBlur}
-      className="pb-section"
+      className="pt-section"
     >
-      <div className={`${CONTAINER} mb-10 grid grid-cols-1 gap-x-10 gap-y-3 lg:grid-cols-12`}>
-        <h2 id="case-gallery" className={`text-fg-subtle lg:col-span-3 ${LABEL}`}>
+      <div className={`${CONTAINER} mb-10 flex flex-wrap items-baseline justify-between gap-x-10 gap-y-3`}>
+        <h2 id="case-gallery" className={HEADING}>
           {ui.gallery}
         </h2>
-        {!single && <p className="text-sm text-fg-subtle lg:col-span-9">{ui.galleryHint}</p>}
+        {!single && <p className="text-sm text-fg-subtle">{ui.galleryHint}</p>}
       </div>
 
       <div
@@ -296,13 +296,13 @@ export default function CaseGallery({ frames, device, ui }: CaseGalleryProps) {
                   </div>
                 </div>
               ) : (
-                <div className="relative aspect-[16/10] overflow-hidden rounded-xl border border-rule bg-canvas">
+                <div className="relative aspect-[16/10] overflow-hidden rounded-xl bg-canvas sm:aspect-[2/1] sm:rounded-2xl">
                   <CaseMedia
                     frame={f}
                     sizes={SIZES.screen}
                     eager={eager}
                     playing={isActive && inView && !reducedMotion}
-                    className={f.fullPage ? 'object-cover object-top' : 'object-contain'}
+                    className="object-cover object-top"
                   />
                   {f.fullPage && <span className={`absolute right-3 top-3 rounded-full bg-black/70 px-2.5 py-1 text-fg-muted ${LABEL}`}>{ui.fullPage}</span>}
                 </div>

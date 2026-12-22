@@ -19,7 +19,8 @@ export default function PageHeader() {
 
   return (
     <>
-      <header className="fixed top-8 left-8 sm:left-12 z-40 font-mono select-none">
+      {/* Case studies are long reads without a top fade, so there the stamp scrolls away with the page. */}
+      <header className={`${path.startsWith('/projects/') ? 'absolute' : 'fixed'} top-8 left-8 sm:left-12 z-40 font-mono select-none`}>
         <Link href={href('/')} onMouseEnter={playHover} onClick={playClick} className="group block">
           <div className="flex items-center gap-3.5">
             <div className="text-right">
