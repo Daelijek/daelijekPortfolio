@@ -4,7 +4,7 @@ import { forwardRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Volume2, VolumeX, X } from 'lucide-react';
 import { useThemeAudio, type Theme } from '@/context/ThemeAudioContext';
-import { useI18n, useLocalizedPath, useSwitchLocale } from '@/i18n/I18nProvider';
+import { useI18n, useSwitchLocale } from '@/i18n/I18nProvider';
 import type { Locale } from '@/i18n/config';
 import type { AudioProfile } from '@/audio/soundEffects';
 import type { PerfTier } from '@/lib/animationLoop';
@@ -44,7 +44,6 @@ const SettingsPanel = forwardRef<HTMLDivElement, SettingsPanelProps>(function Se
     playClick,
   } = useThemeAudio();
   const { locale, common: content } = useI18n();
-  const { href } = useLocalizedPath();
   const switchLocale = useSwitchLocale();
   const nav = content.nav;
 
@@ -244,7 +243,7 @@ const SettingsPanel = forwardRef<HTMLDivElement, SettingsPanelProps>(function Se
               <span>{nav.systemActive}</span>
             </div>
 
-            {/* Language + replay boot screen */}
+            {/* Language */}
             <div className="pt-2.5 border-t border-white/10 flex items-center justify-between gap-2.5 font-mono">
               <div className="flex items-center gap-1 bg-white/5 p-1 rounded-xl border border-white/10">
                 {LANGUAGES.map((language) => (
@@ -267,23 +266,6 @@ const SettingsPanel = forwardRef<HTMLDivElement, SettingsPanelProps>(function Se
                 ))}
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  playClick();
-                  try {
-                    sessionStorage.removeItem('daelijek_booted');
-                  } catch {
-                    // Storage unavailable: the boot screen shows anyway
-                  }
-                  // Full reload so the home page starts its boot sequence from scratch.
-                  window.location.href = href('/');
-                }}
-                onMouseEnter={playHover}
-                className="px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-xl border border-[var(--border-subtle)] hover:border-[var(--accent-border)] bg-[var(--accent-bg-subtle)] hover:bg-[var(--accent-glow)] text-[var(--heading-tint)] hover:text-[var(--accent-color)] text-xs font-bold tracking-wider uppercase transition-all flex items-center gap-1.5 shadow-sm"
-              >
-                <span>{nav.replayBoot}</span>
-              </button>
             </div>
           </motion.div>
         </>

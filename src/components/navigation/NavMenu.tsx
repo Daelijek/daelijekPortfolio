@@ -7,7 +7,7 @@ import { FileDown } from 'lucide-react';
 import { useThemeAudio } from '@/context/ThemeAudioContext';
 import { useAstanaClock } from '@/hooks/useAstanaClock';
 import { useI18n, useLocalizedPath } from '@/i18n/I18nProvider';
-import { SOCIAL_LINKS, getNavItems } from './navItems';
+import { SOCIAL_LINKS, findCurrentNavItem, getNavItems } from './navItems';
 
 interface NavMenuProps {
   isOpen: boolean;
@@ -25,8 +25,9 @@ const NavMenu = forwardRef<HTMLDivElement, NavMenuProps>(function NavMenu({ isOp
   const [cvDownloaded, setCvDownloaded] = useState(false);
 
   const navItems = getNavItems(content.nav);
-  const current = navItems.find((item) => item.href === path) ?? navItems[0];
-  // Other routes, counting upwards towards the capsule.
+  const current = findCurrentNavItem(navItems, path);
+  // Other routes, counting upwards towards the capsule. Inside a section (a case study) its
+  // own page stays listed, as the way back.
   const otherRoutes = navItems.filter((item) => item.href !== path).sort((a, b) => Number(b.index) - Number(a.index));
 
   const handleDownloadCv = () => {

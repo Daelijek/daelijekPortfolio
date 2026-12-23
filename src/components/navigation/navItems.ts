@@ -16,6 +16,11 @@ export function getNavItems(nav: CommonDictionary['nav']): NavItem[] {
   ];
 }
 
+/** The section a page belongs to: "/projects/rolesieve" is part of "/projects". */
+export function findCurrentNavItem(items: NavItem[], path: string): NavItem {
+  return items.find(({ href }) => path === href || (href !== '/' && path.startsWith(`${href}/`))) ?? items[0];
+}
+
 export const SOCIAL_LINKS = [
   { name: 'LinkedIn', href: 'https://www.linkedin.com/in/dias-yermek/', dot: 'bg-[#0A66C2]', hover: 'hover:text-[#0A66C2] hover:bg-[#0A66C2]/10', beam: 'nav-border-beam-ray-linkedin' },
   { name: 'Github', href: 'https://github.com/Daelijek', dot: 'bg-white', hover: 'hover:text-white hover:bg-white/10', beam: 'nav-border-beam-ray-github' },

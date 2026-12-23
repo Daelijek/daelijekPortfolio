@@ -63,7 +63,7 @@ export default function NavHeader() {
     <>
       <PageHeader />
 
-      <div className="fixed bottom-3 sm:bottom-4 lg:bottom-5 right-3 sm:right-4 lg:right-5 z-50 flex items-end gap-3 font-mono select-none">
+      <div className="hud-chrome fixed bottom-3 sm:bottom-4 lg:bottom-5 right-3 sm:right-4 lg:right-5 z-50 flex items-end gap-3 font-mono select-none">
         <NavMenu
           ref={menuRef}
           isOpen={isMenuOpen}

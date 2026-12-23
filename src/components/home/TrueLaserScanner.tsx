@@ -129,10 +129,10 @@ export default function TrueLaserScanner() {
       <div className="relative z-10 space-y-2.5 xs:space-y-3 sm:space-y-4 xl:space-y-5 max-w-lg text-right md:max-xl:landscape:text-left xl:text-left flex flex-col items-end md:max-xl:landscape:items-start xl:items-start">
         {/* Dual-Layer Text Wrapper */}
         <div ref={textContainerRef} className="relative">
-          {/* Base Layer: Adaptable Theme Muted Text */}
+          {/* Base layer: always readable; the laser only adds the glow on top. */}
           <h1
             className="text-3xl xs:text-4xl sm:text-5xl md:portrait:text-5xl md:max-xl:landscape:text-4xl lg:max-xl:landscape:text-5xl xl:text-5xl 2xl:text-7xl font-black uppercase font-display leading-[0.88] tracking-tighter select-none text-right md:max-xl:landscape:text-left xl:text-left"
-            style={{ color: 'var(--accent-color)', opacity: 0.14 }}
+            style={{ color: 'var(--accent-color)', opacity: 0.6 }}
           >
             <span className="block">CREATIVE</span>
             <span className="block">DEVELOPER</span>

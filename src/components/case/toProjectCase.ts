@@ -94,6 +94,7 @@ export function toProjectCase(project: FeaturedProject, ui: CaseUi, total: numbe
       code: project.githubUrl && !project.isPrivate ? project.githubUrl : undefined,
     },
     meta,
+    cutaway: project.cutaway,
     device: deviceOf(project),
     frames,
     context: {

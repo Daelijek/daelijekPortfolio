@@ -285,8 +285,8 @@ export default function CaseGallery({ frames, device, ui }: CaseGalleryProps) {
               aria-current={isActive ? 'true' : undefined}
               aria-hidden={clone || undefined}
               tabIndex={clone ? -1 : undefined}
-              className={`w-[var(--frame-w)] shrink-0 snap-center text-left transition-opacity duration-500 ${
-                isActive ? 'cursor-zoom-in opacity-100' : 'cursor-pointer opacity-40 hover:opacity-70'
+              className={`w-[var(--frame-w)] shrink-0 snap-center text-left transition-[filter] duration-500 ${
+                isActive ? 'cursor-zoom-in brightness-100' : 'cursor-pointer brightness-[0.4] hover:brightness-75'
               }`}
             >
               {device === 'phone' ? (

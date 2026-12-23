@@ -54,6 +54,13 @@ export interface CaseDetail {
   points: string[];
 }
 
+/** Text of a case that opens with the 3D phone: one step per app screen it opens into. */
+export type CaseCutawayText = Record<'budget' | 'analytics' | 'export' | 'assistant', { title: string; text: string }> & {
+  lead: string;
+  /** Real choices from the code: how it works, and what happens when something goes wrong. */
+  decisions: { title: string; body: string; result: string }[];
+};
+
 export interface ProjectCase {
   slug: string;
   /** Position among case studies, e.g. "02", and their total count. */
@@ -74,6 +81,9 @@ export interface ProjectCase {
   links: { live?: string; code?: string };
   /** Role, period, platform, status — whichever are known. */
   meta: CaseFact[];
+
+  /** Optional: a 3D phone that opens into the app screens replaces the cover. */
+  cutaway?: CaseCutawayText;
 
   // 2. Gallery
   device: CaseDevice;

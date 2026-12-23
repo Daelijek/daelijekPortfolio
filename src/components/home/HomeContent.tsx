@@ -1,32 +1,24 @@
 'use client';
 
 import Link from 'next/link';
-import { AnimatePresence } from 'framer-motion';
 import { useThemeAudio } from '@/context/ThemeAudioContext';
 import { useAstanaClock } from '@/hooks/useAstanaClock';
 import { useI18n, useLocalizedPath } from '@/i18n/I18nProvider';
 import AvailabilityPill from './AvailabilityPill';
-import BootScreen from './BootScreen';
 import HomeMarquee from './HomeMarquee';
 import QuantumMatrixBackground from './QuantumMatrixBackground';
 import RightConstellationBackground from './RightConstellationBackground';
 import TelemetryHUDPod from './TelemetryHUDPod';
 import TrueLaserScanner from './TrueLaserScanner';
-import { useBootSequence } from './useBootSequence';
 
 export default function HomeContent() {
   const { playHover, playClick } = useThemeAudio();
   const { common: content } = useI18n();
   const { href } = useLocalizedPath();
   const astanaTime = useAstanaClock();
-  const boot = useBootSequence(content.system.preloader);
 
   return (
     <main className="relative h-screen w-screen bg-[#020406] text-white font-mono select-none overflow-hidden flex flex-col justify-between">
-      <AnimatePresence>
-        {!boot.isBooted && <BootScreen progress={boot.progress} stepText={boot.stepText} onEnter={boot.enter} />}
-      </AnimatePresence>
-
       {/* LEFT SCANNER OVERLAY BLOCK (Uniformly rounded on all 4 corners) */}
       <div className="absolute left-2 xs:left-3 sm:left-4 lg:left-5 top-2 xs:top-3 sm:top-4 lg:top-5 bottom-2 xs:bottom-3 sm:bottom-4 lg:bottom-5 right-2 xs:right-3 sm:right-4 lg:right-5 md:max-xl:landscape:right-[48%] md:max-xl:landscape:mr-2 xl:right-1/2 xl:mr-3 rounded-2xl sm:rounded-3xl overflow-hidden border border-white/10 z-0 pointer-events-auto">
         {/* Subtle Vertical Split Divider Line (Desktop XL only) */}

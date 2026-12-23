@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 
-// Skip the once-per-session boot screen, except in the test that covers it.
+// Skip the once-per-session boot screen (currently not mounted on the home page).
 const skipBootScreen = async (page: Page) => {
   await page.addInitScript(() => sessionStorage.setItem('daelijek_booted', 'true'));
 };
@@ -58,13 +58,56 @@ test.describe('routing', () => {
 });
 
 test.describe('interactions', () => {
-  test('boot screen is a dialog and Escape enters the site', async ({ page }) => {
+  test('home opens at once, without a gate', async ({ page }) => {
     await page.goto('/');
-    const gate = page.getByRole('dialog', { name: /portfolio/i });
-    await expect(gate).toBeVisible();
-    await expect(page.getByRole('button', { name: /loaded|загружено|жүктелді/i })).toBeEnabled({ timeout: 10_000 });
-    await page.keyboard.press('Escape');
-    await expect(gate).toBeHidden();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  });
+
+  test('FinTrack story follows the scroll in both directions', async ({ page }) => {
+    await page.goto('/projects/finance-management-app');
+    const active = (step: string) => expect(page.locator(`[data-step="${step}"]`)).toHaveAttribute('data-active', 'true');
+    const scrollTo = (progress: number) =>
+      page.evaluate((p) => {
+        const stage = document.querySelector<HTMLElement>('[data-stage]')!;
+        window.scrollTo(0, stage.offsetTop + p * (stage.offsetHeight - window.innerHeight));
+      }, progress);
+    await active('hero');
+    await scrollTo(0.52);
+    await active('analytics');
+    await scrollTo(1);
+    await active('assistant');
+    await scrollTo(0);
+    await active('hero');
+  });
+
+  test('floating buttons step aside on the way down and return on the way up', async ({ page }) => {
+    await page.goto('/projects/finance-management-app');
+    await page.waitForLoadState('networkidle');
+    const menu = page.locator('.hud-chrome');
+    await expect(menu).toHaveCSS('opacity', '1');
+    await page.evaluate(() => window.scrollTo(0, 1500));
+    await expect(menu).toHaveCSS('opacity', '0');
+    await page.evaluate(() => window.scrollTo(0, 1300));
+    await expect(menu).toHaveCSS('opacity', '1');
+  });
+
+  // Clicked right after load: while a step is fading in, Playwright's retries scroll the page
+  // themselves and move the story away from the link.
+  test('FinTrack link skips the story and goes to the screens', async ({ page }) => {
+    await page.goto('/projects/finance-management-app');
+    await page.locator('[data-step="hero"] a[href="#screens"]').click();
+    await expect(page.locator('#screens')).toBeInViewport();
+  });
+
+  test('FinTrack keeps the still pictures when motion is reduced', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const models: string[] = [];
+    page.on('request', (r) => r.url().includes('/models/') && models.push(r.url()));
+    await page.goto('/projects/finance-management-app');
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('[data-stage]')).toHaveAttribute('data-stage', 'poster');
+    expect(models).toEqual([]);
   });
 
   test('terminal opens with backtick, runs a command, closes with Escape', async ({ page, isMobile }) => {
@@ -131,14 +174,13 @@ test.describe('interactions', () => {
     await expect(current).toHaveAttribute('aria-label', lastLabel ?? '');
   });
 
-  test('gallery advances on its own when the pointer is elsewhere', async ({ page }) => {
+  test('gallery advances on its own when nobody touches it', async ({ page }) => {
     await skipBootScreen(page);
     await page.goto('/projects/rolesieve');
 
     const current = page.locator('[data-frame][aria-current="true"]');
     await current.scrollIntoViewIfNeeded();
-    // Rest the pointer on a fixed control, outside the gallery (hovering the gallery pauses autoplay).
-    await page.getByRole('button', { name: 'Global System Settings' }).hover();
+    // The pointer is never moved onto the page: hovering the gallery pauses autoplay.
     const first = await current.getAttribute('aria-label');
     await expect(current).not.toHaveAttribute('aria-label', first ?? '', { timeout: 12_000 });
   });
